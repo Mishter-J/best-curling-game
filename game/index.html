@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frostline Curling Club</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #17242e; color: #eef6f8; font-family: system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+  #app { width: 1280px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 14px; height: 66px; padding: 6px 14px;
+    background: linear-gradient(180deg, #22384a, #182a3a); border-bottom: 3px solid #f2b705; }
+  #club { font-family: Georgia, serif; font-size: 23px; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap; }
+  #club small { display: block; font-size: 11px; letter-spacing: 2.5px; color: #9fc6d6; font-family: system-ui, sans-serif; }
+  .scorecard { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 5px 12px; }
+  .team-name { font-weight: 800; letter-spacing: 1px; font-size: 15px; }
+  .team-score { font-size: 30px; font-weight: 900; min-width: 34px; text-align: center; }
+  .ember { color: #ff9a76; } .glacier { color: #7fd3ec; }
+  .pips { font-size: 13px; letter-spacing: 2px; }
+  #end-box { text-align: center; background: #f2b705; color: #22303c; border-radius: 10px; padding: 4px 14px; }
+  #end-label { font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+  #end-value { font-size: 24px; font-weight: 900; line-height: 1; }
+  #hammer-box { font-size: 14px; font-weight: 800; letter-spacing: 0.6px; white-space: nowrap; }
+  #hammer-box .hammer-icon { font-size: 19px; }
+  #turn-box { margin-left: auto; text-align: right; font-size: 14px; line-height: 1.35; }
+  #turn-box b { font-size: 16px; }
+  canvas { display: block; width: 1280px; height: 512px; background: #dceef2; cursor: crosshair; }
+  footer { display: flex; gap: 12px; align-items: stretch; height: 142px; padding: 8px 14px;
+    background: linear-gradient(180deg, #182a3a, #101e2a); }
+  .panel { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 7px 12px; overflow: hidden; }
+  .panel h3 { font-size: 11px; letter-spacing: 2px; color: #9fc6d6; margin-bottom: 5px; }
+  #shot-panel { width: 330px; }
+  .shot-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { background: #2b4a63; color: #eef6f8; border: 1px solid #4d7694; border-radius: 8px;
+    padding: 6px 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  button:hover { background: #37607f; }
+  button.active { background: #f2b705; color: #22303c; border-color: #f2b705; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  #weight-panel { width: 300px; }
+  #weight-track { position: relative; height: 20px; border-radius: 6px; margin: 4px 0 6px;
+    background: linear-gradient(90deg, #3f8f5f 0 38%, #f2b705 55%, #e4572e 78%, #b02a1e 100%); }
+  #weight-needle { position: absolute; top: -4px; width: 5px; height: 28px; background: #fff;
+    border: 1px solid #22303c; border-radius: 3px; left: 40%; }
+  #weight-readout { font-size: 13.5px; font-weight: 700; }
+  #turn-panel { width: 210px; }
+  #message-panel { flex: 1; }
+  #message { font-size: 15.5px; line-height: 1.32; min-height: 41px; }
+  #keys { font-size: 11.5px; color: #9fc6d6; margin-top: 4px; line-height: 1.4; }
+  #deliver { background: #e4572e; border-color: #ffb59d; font-size: 16px; padding: 7px 16px; }
+  #deliver:hover { background: #f06a40; }
+  #banner { position: absolute; left: 50%; top: 300px; transform: translate(-50%, -50%);
+    background: rgba(16,30,42,0.93); border: 3px solid #f2b705; border-radius: 16px;
+    padding: 22px 44px; text-align: center; display: none; z-index: 5; }
+  #banner h2 { font-family: Georgia, serif; font-size: 38px; margin-bottom: 6px; }
+  #banner p { font-size: 17px; color: #cfe6ef; margin-bottom: 14px; }
+  #banner button { font-size: 16px; padding: 9px 22px; }
+  select { background: #2b4a63; color: #eef6f8; border: 1px solid #4d7694; border-radius: 7px; padding: 5px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="club">Frostline<small>CURLING CLUB · EST. 1962</small></div>
+    <div class="scorecard">
+      <span class="team-name ember">● EMBER</span>
+      <span class="team-score" id="score-ember">0</span>
+      <span class="pips ember" id="pips-ember">●●●●●●●●</span>
+    </div>
+    <div id="end-box"><div id="end-label">END</div><div id="end-value">1 / 8</div></div>
+    <div class="scorecard">
+      <span class="pips glacier" id="pips-glacier">●●●●●●●●</span>
+      <span class="team-score" id="score-glacier">0</span>
+      <span class="team-name glacier">GLACIER ●</span>
+    </div>
+    <div id="hammer-box"><span class="hammer-icon">🔨</span> HAMMER: <span id="hammer-team">EMBER</span></div>
+    <div id="turn-box"><b id="turn-label">Ember to deliver</b><br><span id="stone-label">Stone 1 of 8</span></div>
+  </header>
+  <canvas id="sheet" width="1280" height="512"></canvas>
+  <footer>
+    <div class="panel" id="shot-panel">
+      <h3>SHOT CALL</h3>
+      <div class="shot-row" id="shot-row"></div>
+      <div id="keys">Mouse aims · hold SPACE / mouse to sweep</div>
+    </div>
+    <div class="panel" id="weight-panel">
+      <h3>WEIGHT — HOLD [ DELIVER ] TO CHARGE, RELEASE TO THROW</h3>
+      <div id="weight-track"><div id="weight-needle"></div></div>
+      <div id="weight-readout">Draw weight · 2.55 m/s</div>
+      <div id="keys">← → fine aim · ↑ ↓ weight · Q / E turn</div>
+    </div>
+    <div class="panel" id="turn-panel">
+      <h3>TURN</h3>
+      <div class="shot-row">
+        <button id="turn-in" class="active">↩ In-turn</button>
+        <button id="turn-out">Out-turn ↪</button>
+      </div>
+      <div id="keys">The stone curls toward its turn, late and hard.</div>
+      <div class="shot-row" style="margin-top:6px">
+        <button id="new-match">New match</button>
+        <button id="mute">Sound on</button>
+      </div>
+    </div>
+    <div class="panel" id="message-panel">
+      <h3>SKIP'S CALL</h3>
+      <div id="message">Welcome to Frostline. You skip Ember; Glacier's skip answers every stone.</div>
+      <div class="shot-row" style="margin-top:6px">
+        <button id="deliver">🥌 DELIVER</button>
+        <select id="mode-select" title="Opponent">
+          <option value="club">vs Club skip</option>
+          <option value="rookie">vs Rookie skip</option>
+          <option value="champion">vs Champion skip</option>
+          <option value="hotseat">Two players, one mouse</option>
+          <option value="practice">Practice sheet</option>
+        </select>
+      </div>
+    </div>
+  </footer>
+  <div id="banner"><h2 id="banner-title"></h2><p id="banner-text"></p><button id="banner-button">Continue</button></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
